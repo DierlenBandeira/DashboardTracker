@@ -1328,18 +1328,16 @@ def classify_rpm_transit_treatment(rpm_value, config):
     return "Leve"
 
 
-def normalize_acceleration_percent_treatment(accel_value):
+def normalize_acceleration_percent_treatment(accel_value, percent_scale=1):
     if not isinstance(accel_value, (int, float)):
         return accel_value
-    if 0 <= accel_value <= 1:
-        return accel_value * 100
-    return accel_value
+    return accel_value * percent_scale
 
 
-def classify_acceleration_treatment(accel_value, config):
+def classify_acceleration_treatment(accel_value, config, percent_scale=1):
     if not isinstance(accel_value, (int, float)):
         return ""
-    accel_value = normalize_acceleration_percent_treatment(accel_value)
+    accel_value = normalize_acceleration_percent_treatment(accel_value, percent_scale)
     if accel_value <= config["accelLightMax"]:
         return "Leve"
     if accel_value <= config["accelMediumMax"]:
@@ -1405,6 +1403,43 @@ def get_numeric_from_indexed_row_treatment(values, idx):
         return None
     parsed = to_number_maybe_treatment(values[idx])
     return parsed if isinstance(parsed, (int, float)) else None
+
+
+def detect_acceleration_percent_scale_treatment(row_iter):
+    header_index, header_row, buffered_rows = resolve_header_from_row_iter_treatment(
+        row_iter,
+        preferred_keys={"hora"},
+    )
+    if header_index < 0:
+        return 1
+
+    stream_meta = build_stream_meta_from_header_row_treatment(header_row)
+    accel_idx = resolve_header_index_treatment(stream_meta["output_headers"], ["Acelerador"])
+    if accel_idx is None:
+        return 1
+
+    saw_fractional_value = False
+    rows = itertools.chain(buffered_rows, row_iter)
+    for row_index, row_values in rows:
+        if is_row_empty_treatment(row_values):
+            continue
+        treated_values = transform_row_values_treatment(
+            row=row_values,
+            key_map=stream_meta["key_map"],
+            column_modes=stream_meta["column_modes"],
+            source_line_number=row_index + 1,
+        )
+        if treated_values is None:
+            continue
+        accel_value = get_numeric_from_indexed_row_treatment(treated_values, accel_idx)
+        if not isinstance(accel_value, (int, float)) or accel_value < 0:
+            continue
+        if accel_value > 1:
+            return 1
+        if 0 < accel_value < 1:
+            saw_fractional_value = True
+
+    return 100 if saw_fractional_value else 1
 
 
 def get_datetime_from_indexed_row_treatment(values, hour_idx, hour_unix_idx):
@@ -1688,6 +1723,9 @@ def process_treatment_step1_treatment(
                         f"total_rows_hint={reader.estimate_sheet_total_rows(sheet_path)}",
                         flush=True,
                     )
+                acceleration_percent_scale = detect_acceleration_percent_scale_treatment(
+                    reader.iter_rows(sheet_path)
+                )
                 log_xml_rows_debug_treatment("mensagens-step1", reader, sheet_path, job_id=job_id)
                 sampled_rows, row_iter = sample_row_iter_treatment(reader.iter_rows(sheet_path), TREATMENT_DEBUG_ROW_SAMPLE_LIMIT)
                 log_rows_sample_treatment("mensagens-step1", sampled_rows, job_id=job_id)
@@ -1727,6 +1765,7 @@ def process_treatment_step1_treatment(
                     speed_idx=speed_idx,
                     accel_idx=accel_idx,
                     brake_idx=brake_idx,
+                    acceleration_percent_scale=acceleration_percent_scale,
                     treated_header_count=len(treated_headers),
                     analysis_header_count=len(analysis_headers),
                 )
@@ -1776,7 +1815,11 @@ def process_treatment_step1_treatment(
                     brake_label = classify_brake_treatment(brake_count, config)
                     green_band = classify_green_band_treatment(rpm_value, config)
                     rpm_transit = classify_rpm_transit_treatment(rpm_value, config)
-                    acceleration_label = classify_acceleration_treatment(accel_value, config)
+                    acceleration_label = classify_acceleration_treatment(
+                        accel_value,
+                        config,
+                        acceleration_percent_scale,
+                    )
                     sum_score = calculate_sum_score_treatment(
                         green_band=green_band,
                         speed_transit=speed_transit,
