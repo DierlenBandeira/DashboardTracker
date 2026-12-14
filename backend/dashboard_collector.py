@@ -1328,9 +1328,18 @@ def classify_rpm_transit_treatment(rpm_value, config):
     return "Leve"
 
 
+def normalize_acceleration_percent_treatment(accel_value):
+    if not isinstance(accel_value, (int, float)):
+        return accel_value
+    if 0 <= accel_value <= 1:
+        return accel_value * 100
+    return accel_value
+
+
 def classify_acceleration_treatment(accel_value, config):
     if not isinstance(accel_value, (int, float)):
         return ""
+    accel_value = normalize_acceleration_percent_treatment(accel_value)
     if accel_value <= config["accelLightMax"]:
         return "Leve"
     if accel_value <= config["accelMediumMax"]:
