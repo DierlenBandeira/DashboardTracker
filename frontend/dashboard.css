@@ -1886,6 +1886,69 @@ button:disabled {
   padding: 20px 22px 22px;
 }
 
+.treatment-defaults-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fffbeb 0%, #fffaf2 100%);
+}
+
+.treatment-defaults-title {
+  margin-bottom: 3px;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.treatment-defaults-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.treatment-defaults-button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #f59e0b;
+  border-radius: 12px;
+  background: #f59e0b;
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.treatment-defaults-button:hover {
+  background: #d97706;
+  border-color: #d97706;
+}
+
+.treatment-defaults-button:focus-visible {
+  outline: 3px solid rgba(245, 158, 11, 0.28);
+  outline-offset: 2px;
+}
+
+.treatment-defaults-status {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.treatment-defaults-status--success {
+  color: #15803d;
+}
+
+.treatment-defaults-status--error {
+  color: #b91c1c;
+}
+
 .treatment-params-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -1976,6 +2039,16 @@ button:disabled {
 
   .treatment-params-grid {
     grid-template-columns: 1fr;
+  }
+
+  .treatment-defaults-toolbar,
+  .treatment-defaults-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .treatment-defaults-status {
+    text-align: left;
   }
 }
 

@@ -1,6 +1,20 @@
 (function () {
   const POLL_INTERVAL_MS = 1500;
   const POLL_TIMEOUT_MS = 30 * 60 * 1000;
+  const TREATMENT_DEFAULTS_STORAGE_KEY = "dashboardTracker.treatmentDefaults.v1";
+  const TREATMENT_DEFAULT_INPUT_IDS = [
+    "speedLowMax",
+    "speedMediumMax",
+    "rpmIntenseLow",
+    "rpmLightMin",
+    "rpmLightMax",
+    "brakeMediumMin",
+    "brakeIntenseMin",
+    "accelMediumMin",
+    "accelMediumMax",
+    "bestRpmMin",
+    "bestRpmMax"
+  ];
   const FRONTEND_BASE = (window.__FRONTEND_BASE__ || window.location.origin).replace(/\/$/, "");
   const BACKEND_BASE = (
     window.__BACKEND_BASE__ ||
@@ -507,7 +521,63 @@
     render();
   }
 
+  function setTreatmentDefaultsStatus(message, type = "") {
+    const status = byId("treatmentDefaultsStatus");
+    if (!status) return;
+    status.textContent = message;
+    status.className = `treatment-defaults-status${type ? ` treatment-defaults-status--${type}` : ""}`;
+  }
+
+  function loadTreatmentDefaults() {
+    let savedDefaults;
+
+    try {
+      const rawDefaults = window.localStorage.getItem(TREATMENT_DEFAULTS_STORAGE_KEY);
+      if (!rawDefaults) return false;
+      savedDefaults = JSON.parse(rawDefaults);
+    } catch (error) {
+      console.warn("Treatment: não foi possível ler os parâmetros padrão.", error);
+      setTreatmentDefaultsStatus("Não foi possível carregar o padrão.", "error");
+      return false;
+    }
+
+    if (!savedDefaults || typeof savedDefaults !== "object") return false;
+
+    TREATMENT_DEFAULT_INPUT_IDS.forEach((id) => {
+      const input = byId(id);
+      const value = Number(savedDefaults[id]);
+      if (input && Number.isFinite(value)) input.value = String(value);
+    });
+
+    setTreatmentDefaultsStatus("Padrão salvo carregado.", "success");
+    return true;
+  }
+
+  function saveTreatmentDefaults() {
+    const defaults = {};
+
+    TREATMENT_DEFAULT_INPUT_IDS.forEach((id) => {
+      const input = byId(id);
+      const value = Number(String(input?.value ?? "").replace(",", "."));
+      if (Number.isFinite(value)) defaults[id] = value;
+    });
+
+    try {
+      window.localStorage.setItem(TREATMENT_DEFAULTS_STORAGE_KEY, JSON.stringify(defaults));
+      setTreatmentDefaultsStatus("Valores salvos como padrão.", "success");
+    } catch (error) {
+      console.error("Treatment: não foi possível salvar os parâmetros padrão.", error);
+      setTreatmentDefaultsStatus("Não foi possível salvar o padrão.", "error");
+    }
+  }
+
+  function initTreatmentDefaults() {
+    loadTreatmentDefaults();
+    byId("btnSaveTreatmentDefaults")?.addEventListener("click", saveTreatmentDefaults);
+  }
+
   function initTreatmentConfigControls() {
+    initTreatmentDefaults();
     initSpeedConfig();
     initRpmTransitConfig();
     initBrakeConfig();

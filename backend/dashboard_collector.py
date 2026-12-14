@@ -1700,7 +1700,12 @@ def process_treatment_step1_treatment(
                 hour_idx = resolve_header_index_treatment(treated_headers, ["Hora"])
                 hour_unix_idx = resolve_header_index_treatment(treated_headers, ["Hora Unix", "HoraUnix"])
                 rpm_idx = resolve_header_index_treatment(treated_headers, ["RPM"])
-                speed_idx = resolve_header_index_treatment(treated_headers, ["Velocidade_2", "Velocidade"])
+                speed_idx = resolve_header_index_treatment(treated_headers, ["Velocidade_2", "Velocidade2"])
+                if speed_idx is None:
+                    raise ValueError(
+                        'A coluna "Velocidade_2" não foi encontrada. '
+                        'A análise de trânsito exige a segunda coluna de velocidade (Velocidade2).'
+                    )
                 accel_idx = resolve_header_index_treatment(treated_headers, ["Acelerador"])
                 brake_idx = resolve_header_index_treatment(treated_headers, ["Freio"])
                 prepare_completed_at = time.perf_counter()
