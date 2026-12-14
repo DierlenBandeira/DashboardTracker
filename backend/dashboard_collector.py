@@ -8,7 +8,7 @@ import threading
 import traceback
 import unicodedata
 import uuid
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections import deque
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -1405,20 +1405,24 @@ def get_numeric_from_indexed_row_treatment(values, idx):
     return parsed if isinstance(parsed, (int, float)) else None
 
 
-def detect_acceleration_percent_scale_treatment(row_iter):
+def inspect_analysis_input_treatment(row_iter):
     header_index, header_row, buffered_rows = resolve_header_from_row_iter_treatment(
         row_iter,
         preferred_keys={"hora"},
     )
     if header_index < 0:
-        return 1
+        return {"acceleration_percent_scale": 1, "brake_event_timestamps": []}
 
     stream_meta = build_stream_meta_from_header_row_treatment(header_row)
+    headers = stream_meta["output_headers"]
+    hour_idx = resolve_header_index_treatment(headers, ["Hora"])
+    hour_unix_idx = resolve_header_index_treatment(headers, ["Hora Unix", "HoraUnix"])
     accel_idx = resolve_header_index_treatment(stream_meta["output_headers"], ["Acelerador"])
-    if accel_idx is None:
-        return 1
+    brake_idx = resolve_header_index_treatment(headers, ["Freio"])
 
     saw_fractional_value = False
+    saw_percentage_point_value = False
+    brake_states = []
     rows = itertools.chain(buffered_rows, row_iter)
     for row_index, row_values in rows:
         if is_row_empty_treatment(row_values):
@@ -1431,15 +1435,41 @@ def detect_acceleration_percent_scale_treatment(row_iter):
         )
         if treated_values is None:
             continue
-        accel_value = get_numeric_from_indexed_row_treatment(treated_values, accel_idx)
-        if not isinstance(accel_value, (int, float)) or accel_value < 0:
-            continue
-        if accel_value > 1:
-            return 1
-        if 0 < accel_value < 1:
-            saw_fractional_value = True
 
-    return 100 if saw_fractional_value else 1
+        accel_value = get_numeric_from_indexed_row_treatment(treated_values, accel_idx)
+        if isinstance(accel_value, (int, float)) and accel_value >= 0:
+            if accel_value > 1:
+                saw_percentage_point_value = True
+            elif 0 < accel_value < 1:
+                saw_fractional_value = True
+
+        if brake_idx is not None and brake_idx < len(treated_values):
+            row_date = get_datetime_from_indexed_row_treatment(
+                treated_values,
+                hour_idx,
+                hour_unix_idx,
+            )
+            if row_date is not None:
+                brake_states.append((
+                    row_date.timestamp(),
+                    is_brake_activated_treatment(treated_values[brake_idx]),
+                ))
+
+    brake_states.sort(key=lambda item: item[0])
+    brake_event_timestamps = []
+    previous_brake_active = False
+    for timestamp, brake_active in brake_states:
+        if brake_active and not previous_brake_active:
+            brake_event_timestamps.append(timestamp)
+        previous_brake_active = brake_active
+
+    acceleration_percent_scale = (
+        100 if saw_fractional_value and not saw_percentage_point_value else 1
+    )
+    return {
+        "acceleration_percent_scale": acceleration_percent_scale,
+        "brake_event_timestamps": brake_event_timestamps,
+    }
 
 
 def get_datetime_from_indexed_row_treatment(values, hour_idx, hour_unix_idx):
@@ -1723,9 +1753,11 @@ def process_treatment_step1_treatment(
                         f"total_rows_hint={reader.estimate_sheet_total_rows(sheet_path)}",
                         flush=True,
                     )
-                acceleration_percent_scale = detect_acceleration_percent_scale_treatment(
+                analysis_input = inspect_analysis_input_treatment(
                     reader.iter_rows(sheet_path)
                 )
+                acceleration_percent_scale = analysis_input["acceleration_percent_scale"]
+                brake_event_timestamps = analysis_input["brake_event_timestamps"]
                 log_xml_rows_debug_treatment("mensagens-step1", reader, sheet_path, job_id=job_id)
                 sampled_rows, row_iter = sample_row_iter_treatment(reader.iter_rows(sheet_path), TREATMENT_DEBUG_ROW_SAMPLE_LIMIT)
                 log_rows_sample_treatment("mensagens-step1", sampled_rows, job_id=job_id)
@@ -1766,12 +1798,11 @@ def process_treatment_step1_treatment(
                     accel_idx=accel_idx,
                     brake_idx=brake_idx,
                     acceleration_percent_scale=acceleration_percent_scale,
+                    brake_event_count=len(brake_event_timestamps),
                     treated_header_count=len(treated_headers),
                     analysis_header_count=len(analysis_headers),
                 )
 
-                recent_brake_events = deque()
-                previous_brake_active = False
                 preview_rows = []
                 row_count = 0
 
@@ -1779,7 +1810,7 @@ def process_treatment_step1_treatment(
                     progress_cb("processing_rows", "Tratando linhas da planilha com an\u00e1lise...")
 
                 def consume_main_row(row_index, row_values):
-                    nonlocal row_count, previous_brake_active
+                    nonlocal row_count
                     if is_row_empty_treatment(row_values):
                         return
 
@@ -1797,21 +1828,14 @@ def process_treatment_step1_treatment(
                     rpm_value = get_numeric_from_indexed_row_treatment(treated_values, rpm_idx)
                     speed_value = get_numeric_from_indexed_row_treatment(treated_values, speed_idx)
                     accel_value = get_numeric_from_indexed_row_treatment(treated_values, accel_idx)
-                    brake_active = (
-                        is_brake_activated_treatment(treated_values[brake_idx])
-                        if brake_idx is not None and brake_idx < len(treated_values)
-                        else False
-                    )
-
-                    if current_ts is not None:
-                        while recent_brake_events and recent_brake_events[0] < current_ts - 60:
-                            recent_brake_events.popleft()
-                        if brake_active and not previous_brake_active:
-                            recent_brake_events.append(current_ts)
-
                     speed_transit = classify_speed_transit_treatment(speed_value, config)
                     note_route = get_route_score_treatment(speed_transit)
-                    brake_count = len(recent_brake_events) if current_ts is not None and brake_idx is not None else None
+                    if current_ts is not None and brake_idx is not None:
+                        brake_window_start = bisect_left(brake_event_timestamps, current_ts - 60)
+                        brake_window_end = bisect_right(brake_event_timestamps, current_ts)
+                        brake_count = brake_window_end - brake_window_start
+                    else:
+                        brake_count = None
                     brake_label = classify_brake_treatment(brake_count, config)
                     green_band = classify_green_band_treatment(rpm_value, config)
                     rpm_transit = classify_rpm_transit_treatment(rpm_value, config)
@@ -1829,8 +1853,6 @@ def process_treatment_step1_treatment(
                     )
                     driver_score = calculate_driver_score_treatment(sum_score, note_route)
                     trip_id = find_trip_id_with_index_treatment(current_date, indexed_trips, trip_starts)
-                    previous_brake_active = brake_active
-
                     output_values = treated_values + [
                         format_day_month_treatment(current_date),
                         green_band,
