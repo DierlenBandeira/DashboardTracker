@@ -338,6 +338,7 @@ function bindMainEvents() {
 }
 
 function bootstrapApp() {
+  loadYConfigDefaults();
   renderYConfig();
   renderTransitManageConfig();
   renderLegend();

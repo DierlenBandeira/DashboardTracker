@@ -1,5 +1,7 @@
 // ui.js
 
+const GRAPH_SCALE_DEFAULTS_STORAGE_KEY = "dashboardTracker.graphScaleDefaults.v1";
+
 function getUiResolvedInstance(instanceLike = null) {
   return getResolvedInstance(instanceLike);
 }
@@ -274,6 +276,98 @@ function renderYConfig() {
     .join("");
 }
 
+function setYConfigDefaultsStatus(message, type = "") {
+  const status = document.getElementById("yConfigDefaultsStatus");
+  if (!status) return;
+  status.textContent = message;
+  status.className = `treatment-defaults-status${type ? ` treatment-defaults-status--${type}` : ""}`;
+}
+
+function getUniqueGraphScaleSeries() {
+  return getAllSeriesWithColors("replay").filter(
+    (serie, index, series) => series.findIndex((item) => item.key === serie.key) === index
+  );
+}
+
+function parseYConfigInput(inputId) {
+  const rawValue = document.getElementById(inputId)?.value?.trim() ?? "";
+  if (rawValue === "") return null;
+
+  const value = Number(rawValue.replace(",", "."));
+  if (!Number.isFinite(value)) {
+    throw new Error("Preencha as escalas apenas com números ou deixe em branco para Auto.");
+  }
+  return value;
+}
+
+function collectYConfigFromInputs() {
+  const config = {};
+
+  getUniqueGraphScaleSeries().forEach((serie) => {
+    const min = parseYConfigInput(`ymin_${serie.key}`);
+    const max = parseYConfigInput(`ymax_${serie.key}`);
+    if (min != null && max != null && min >= max) {
+      throw new Error(`Na escala “${serie.label}”, o mínimo deve ser menor que o máximo.`);
+    }
+    config[serie.key] = { min, max };
+  });
+
+  return config;
+}
+
+function normalizeSavedYConfig(savedConfig) {
+  if (!savedConfig || typeof savedConfig !== "object" || Array.isArray(savedConfig)) {
+    return null;
+  }
+
+  const config = JSON.parse(JSON.stringify(DEFAULT_Y_CFG));
+  getUniqueGraphScaleSeries().forEach((serie) => {
+    const savedScale = savedConfig[serie.key];
+    if (!savedScale || typeof savedScale !== "object") return;
+
+    const min = savedScale.min == null ? null : Number(savedScale.min);
+    const max = savedScale.max == null ? null : Number(savedScale.max);
+    if ((min == null || Number.isFinite(min)) && (max == null || Number.isFinite(max))) {
+      if (min == null || max == null || min < max) {
+        config[serie.key] = { min, max };
+      }
+    }
+  });
+
+  return config;
+}
+
+function loadYConfigDefaults() {
+  try {
+    const rawDefaults = window.localStorage.getItem(GRAPH_SCALE_DEFAULTS_STORAGE_KEY);
+    if (!rawDefaults) return false;
+
+    const savedConfig = normalizeSavedYConfig(JSON.parse(rawDefaults));
+    if (!savedConfig) return false;
+
+    yCfg = savedConfig;
+    setYConfigDefaultsStatus("Padrão salvo carregado.", "success");
+    return true;
+  } catch (error) {
+    console.warn("Escalas: não foi possível carregar o padrão salvo.", error);
+    setYConfigDefaultsStatus("Não foi possível carregar o padrão.", "error");
+    return false;
+  }
+}
+
+window.saveYConfigDefaults = function () {
+  try {
+    const config = collectYConfigFromInputs();
+    window.localStorage.setItem(GRAPH_SCALE_DEFAULTS_STORAGE_KEY, JSON.stringify(config));
+    yCfg = config;
+    drawAllCharts();
+    setYConfigDefaultsStatus("Valores salvos como padrão.", "success");
+  } catch (error) {
+    console.error("Escalas: não foi possível salvar o padrão.", error);
+    setYConfigDefaultsStatus(error?.message || "Não foi possível salvar o padrão.", "error");
+  }
+};
+
 function ensureTransitManageConfigContainer() {
   return document.getElementById("transitManageConfig");
 }
@@ -413,24 +507,26 @@ function renderColorConfig() {
 }
 
 window.applyYConfig = function () {
-  getAllSeriesWithColors("replay")
-    .filter((serie, index, arr) => arr.findIndex((s) => s.key === serie.key) === index)
-    .forEach((s) => {
-      const minv = document.getElementById("ymin_" + s.key)?.value?.trim();
-      const maxv = document.getElementById("ymax_" + s.key)?.value?.trim();
-      yCfg[s.key] = {
-        min: minv === "" ? null : Number(minv),
-        max: maxv === "" ? null : Number(maxv),
-      };
-    });
-
-  drawAllCharts();
+  try {
+    yCfg = collectYConfigFromInputs();
+    drawAllCharts();
+    setYConfigDefaultsStatus("Escalas aplicadas.", "success");
+  } catch (error) {
+    setYConfigDefaultsStatus(error?.message || "Não foi possível aplicar as escalas.", "error");
+  }
 };
 
 window.resetYConfig = function () {
-  yCfg = JSON.parse(JSON.stringify(DEFAULT_Y_CFG));
-  renderYConfig();
-  drawAllCharts();
+  try {
+    window.localStorage.removeItem(GRAPH_SCALE_DEFAULTS_STORAGE_KEY);
+    yCfg = JSON.parse(JSON.stringify(DEFAULT_Y_CFG));
+    renderYConfig();
+    drawAllCharts();
+    setYConfigDefaultsStatus("Padrão original restaurado.", "success");
+  } catch (error) {
+    console.error("Escalas: não foi possível restaurar o padrão original.", error);
+    setYConfigDefaultsStatus("Não foi possível restaurar o padrão original.", "error");
+  }
 };
 
 window.resetSeriesColors = function () {

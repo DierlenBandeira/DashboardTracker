@@ -262,11 +262,23 @@
             Escala do gráfico
           </button>
           <div class="inner-config-wrap" id="scaleConfigWrap">
+            <div class="treatment-defaults-toolbar">
+              <div>
+                <div class="treatment-defaults-title">Padrão das escalas</div>
+                <div class="small">Os valores salvos serão carregados automaticamente neste navegador.</div>
+              </div>
+              <div class="treatment-defaults-actions">
+                <span id="yConfigDefaultsStatus" class="treatment-defaults-status" role="status" aria-live="polite"></span>
+                <button type="button" class="treatment-defaults-button" onclick="saveYConfigDefaults()">
+                  Salvar como padrão
+                </button>
+              </div>
+            </div>
             <div class="small">Deixe em branco para “Auto”.</div>
             <div class="cfggrid" id="yConfig"></div>
             <div class="row" style="margin-top:10px;">
               <button type="button" onclick="applyYConfig()">Aplicar</button>
-              <button type="button" onclick="resetYConfig()">Reset</button>
+              <button type="button" onclick="resetYConfig()">Restaurar padrão original</button>
             </div>
           </div>
         </div>
