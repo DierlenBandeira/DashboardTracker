@@ -1341,8 +1341,8 @@ def classify_acceleration_treatment(accel_value, config, percent_scale=1):
     if accel_value <= config["accelLightMax"]:
         return "Leve"
     if accel_value <= config["accelMediumMax"]:
-        return "M\u00e9dia"
-    return "Intensa"
+        return "M\u00e9dio"
+    return "Intenso"
 
 
 def classify_brake_treatment(brake_count, config):
@@ -1351,8 +1351,8 @@ def classify_brake_treatment(brake_count, config):
     if brake_count < config["brakeMediumMin"]:
         return "Leve"
     if brake_count < config["brakeIntenseMin"]:
-        return "M\u00e9dia"
-    return "Intensa"
+        return "M\u00e9dio"
+    return "Intenso"
 
 
 def is_brake_activated_treatment(value):

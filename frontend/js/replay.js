@@ -20,9 +20,17 @@
   }
 
   function updateReplayCardsCount() {
+    const replayCount = getReplayChartInstances().length;
     const countEl = document.getElementById("replayCardsCount");
     if (countEl) {
-      countEl.textContent = String(getReplayChartInstances().length);
+      countEl.textContent = String(replayCount);
+    }
+
+    const liveChartView = document.getElementById("liveChartView");
+    if (liveChartView) {
+      const hasReplay = replayCount > 0;
+      liveChartView.classList.toggle("hidden", hasReplay);
+      liveChartView.setAttribute("aria-hidden", String(hasReplay));
     }
 
     const wrap = getReplayCardsContainer();
@@ -270,6 +278,27 @@
     };
   }
 
+  function normalizeReplayAccelerationPercent(rows) {
+    const accelerationValues = rows
+      .map((row) => row?.pct_acelerado)
+      .filter((value) => Number.isFinite(value) && value >= 0);
+
+    const hasFractionalValue = accelerationValues.some(
+      (value) => value > 0 && value < 1
+    );
+    const hasPercentagePointValue = accelerationValues.some(
+      (value) => value > 1
+    );
+
+    if (!hasFractionalValue || hasPercentagePointValue) return;
+
+    rows.forEach((row) => {
+      if (Number.isFinite(row?.pct_acelerado)) {
+        row.pct_acelerado *= 100;
+      }
+    });
+  }
+
   async function parseReplayFile(file) {
     const buffer = await file.arrayBuffer();
     const workbook = XLSX.read(buffer, { type: "array" });
@@ -347,6 +376,7 @@
       throw new Error("Nenhuma linha válida encontrada no arquivo.");
     }
 
+    normalizeReplayAccelerationPercent(parsed);
     parsed.sort((a, b) => (a.msgTm ?? 0) - (b.msgTm ?? 0));
 
     let previousConsumidoRaw = null;

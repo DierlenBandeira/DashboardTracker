@@ -222,8 +222,8 @@
         </div>
 
         <div class="small treatment-param-helper">
-          Arraste os dois marcadores para definir o início da faixa média e o início da faixa intensa.
-          A faixa leve e o teto da média são calculados automaticamente.
+          Arraste os dois marcadores para definir o início do nível médio e o início do nível intenso.
+          O nível leve e o teto do nível médio são calculados automaticamente.
         </div>
 
         <div class="brake-range-box">
@@ -243,14 +243,14 @@
               type="button"
               class="brake-range-handle brake-range-handle--medium"
               id="brakeMediumHandle"
-              aria-label="Ajustar início da faixa média"
+              aria-label="Ajustar início do nível médio"
             ></button>
 
             <button
               type="button"
               class="brake-range-handle brake-range-handle--intense"
               id="brakeIntenseHandle"
-              aria-label="Ajustar início da faixa intensa"
+              aria-label="Ajustar início do nível intenso"
             ></button>
           </div>
 
@@ -261,14 +261,14 @@
             </div>
 
             <div class="brake-range-chip brake-range-chip--medium">
-              <span class="brake-range-chip-label">Média</span>
+              <span class="brake-range-chip-label">Médio</span>
               <strong>
                 <span id="brakeMediumMinPreview">2</span> até <span id="brakeMediumMaxPreview">3,99</span> p/min
               </strong>
             </div>
 
             <div class="brake-range-chip brake-range-chip--intense">
-              <span class="brake-range-chip-label">Intensa</span>
+              <span class="brake-range-chip-label">Intenso</span>
               <strong>acima de <span id="brakeIntenseMinPreview">4</span> p/min</strong>
             </div>
           </div>
@@ -283,7 +283,7 @@
             </div>
 
             <label class="brake-range-value-card">
-              <span class="brake-range-value-label">Início da média</span>
+              <span class="brake-range-value-label">Início do médio</span>
               <div class="brake-range-value-input">
                 <input type="number" id="brakeMediumMin" value="2" step="0.01" min="0" max="8" />
                 <span>p/min</span>
@@ -291,7 +291,7 @@
             </label>
 
             <div class="brake-range-value-card brake-range-value-card--derived">
-              <span class="brake-range-value-label">Média até</span>
+              <span class="brake-range-value-label">Médio até</span>
               <div class="brake-range-derived-value">
                 <strong id="brakeMediumMaxValuePreview">3,99</strong>
                 <span>p/min</span>
@@ -299,7 +299,7 @@
             </div>
 
             <label class="brake-range-value-card">
-              <span class="brake-range-value-label">Início da intensa</span>
+              <span class="brake-range-value-label">Início do intenso</span>
               <div class="brake-range-value-input">
                 <input type="number" id="brakeIntenseMin" value="4" step="0.01" min="0" max="8" />
                 <span>p/min</span>
@@ -319,7 +319,7 @@
         </div>
 
         <div class="small treatment-param-helper">
-          Arraste os dois marcadores para definir o início e o fim da faixa média. O restante vira leve e intensa automaticamente.
+          Arraste os dois marcadores para definir o início e o fim do nível médio. O restante vira leve e intenso automaticamente.
         </div>
 
         <div class="accel-range-box">
@@ -339,14 +339,14 @@
               type="button"
               class="accel-range-handle accel-range-handle--start"
               id="accelMediumMinHandle"
-              aria-label="Ajustar início da faixa média"
+              aria-label="Ajustar início do nível médio"
             ></button>
 
             <button
               type="button"
               class="accel-range-handle accel-range-handle--end"
               id="accelMediumMaxHandle"
-              aria-label="Ajustar fim da faixa média"
+              aria-label="Ajustar fim do nível médio"
             ></button>
           </div>
 
@@ -357,14 +357,14 @@
             </div>
 
             <div class="accel-range-chip accel-range-chip--medium">
-              <span class="accel-range-chip-label">Média</span>
+              <span class="accel-range-chip-label">Médio</span>
               <strong>
                 <span id="accelMediumMinPreview">30</span>% até <span id="accelMediumMaxPreview">60</span>%
               </strong>
             </div>
 
             <div class="accel-range-chip accel-range-chip--intense">
-              <span class="accel-range-chip-label">Intensa</span>
+              <span class="accel-range-chip-label">Intenso</span>
               <strong>acima de <span id="accelIntenseMinPreview">60,01</span>%</strong>
             </div>
           </div>
@@ -379,7 +379,7 @@
             </div>
 
             <label class="accel-range-value-card">
-              <span class="accel-range-value-label">Início da média</span>
+              <span class="accel-range-value-label">Início do médio</span>
               <div class="accel-range-value-input">
                 <input type="number" id="accelMediumMin" value="30.00" step="0.01" min="0" max="99.99" />
                 <span>%</span>
@@ -387,7 +387,7 @@
             </label>
 
             <label class="accel-range-value-card">
-              <span class="accel-range-value-label">Fim da média</span>
+              <span class="accel-range-value-label">Fim do médio</span>
               <div class="accel-range-value-input">
                 <input type="number" id="accelMediumMax" value="60.00" step="0.01" min="0.01" max="99.99" />
                 <span>%</span>
@@ -395,7 +395,7 @@
             </label>
 
             <div class="accel-range-value-card accel-range-value-card--derived">
-              <span class="accel-range-value-label">Início da intensa</span>
+              <span class="accel-range-value-label">Início do intenso</span>
               <div class="accel-range-derived-value">
                 <strong id="accelIntenseMinValuePreview">60,01</strong>
                 <span>%</span>
